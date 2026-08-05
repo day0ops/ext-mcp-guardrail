@@ -1,0 +1,4 @@
+/ext-mcp-guardrail
+/bin/
+*.log
+.DS_Store
