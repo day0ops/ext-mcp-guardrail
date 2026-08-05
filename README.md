@@ -80,8 +80,8 @@ protoc --go_out=. --go_opt=module=github.com/day0ops/ext-mcp-guardrail \
 
 Published to `australia-southeast1-docker.pkg.dev/field-engineering-apac/kasunt/ext-mcp-guardrail`
 by [`.github/workflows/ci.yml`](.github/workflows/ci.yml) on pushes to `main` and on version tags.
-That workflow needs two repo configuration variables set before it can push:
-`GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT` (a service account with Artifact
+That workflow needs two repo secrets set before it can push:
+`WORKLOAD_IDENTITY_PROVIDER` and `SERVICE_ACCOUNT` (a service account with Artifact
 Registry Writer on that registry).
 
 To build and push manually instead:
