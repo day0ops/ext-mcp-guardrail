@@ -1,6 +1,8 @@
 // Package server implements the ExtMcp gRPC service: CheckRequest applies a
-// tool deny-list before the call reaches the MCP backend, and CheckResponse
-// masks PII in the backend's result before it reaches the client.
+// tool deny-list before a tools/call reaches the MCP backend, and
+// CheckResponse masks PII in the backend's result - of tools/call or any
+// other method the caller's agentgateway policy routes here - before it
+// reaches the client.
 package server
 
 import (
@@ -51,13 +53,13 @@ func (s *Server) CheckRequest(_ context.Context, req *extmcp.McpRequest) (*extmc
 	}, nil
 }
 
-// CheckResponse masks PII found anywhere in a tools/call result; every other
-// method, and results with no PII, pass through unchanged.
+// CheckResponse masks PII found anywhere in the result of any MCP method the
+// caller's policy routes here (e.g. tools/call results, or tool metadata in
+// tools/list) - results with no PII pass through unchanged. Unlike
+// CheckRequest's tool deny-list, masking has no method-specific meaning to
+// restrict: it's the agentgateway policy's `methods` map that decides which
+// methods reach this RPC at all.
 func (s *Server) CheckResponse(_ context.Context, resp *extmcp.McpResponse) (*extmcp.McpResponseResult, error) {
-	if resp.GetMethod() != toolsCallMethod {
-		return passResponse(), nil
-	}
-
 	masked, changed := piimask.Mask(resp.GetMcpResponse())
 	if !changed {
 		return passResponse(), nil
