@@ -43,10 +43,41 @@ var patterns = []pattern{
 func Mask(raw []byte) (masked []byte, changed bool) {
 	text := raw
 	for _, p := range patterns {
-		if p.re.Match(text) {
-			text = p.re.ReplaceAll(text, []byte(p.mark))
-			changed = true
-		}
+		var m bool
+		text, m = maskPattern(text, p)
+		changed = changed || m
 	}
 	return text, changed
+}
+
+// maskPattern replaces every non-escape-adjacent match of p in text. raw is
+// JSON-serialized, not the decoded string value, so a match is skipped (and
+// the search retried one byte later) whenever it would start right after a
+// backslash: that byte is the second half of a JSON escape (\n, \", ...),
+// and consuming it into the match - without also consuming the backslash,
+// which the patterns never match - would leave a dangling backslash behind
+// and corrupt the JSON. Go's regexp (RE2) has no lookbehind to express this
+// as part of the pattern itself, so matches are found and filtered by hand.
+func maskPattern(text []byte, p pattern) ([]byte, bool) {
+	var out []byte
+	changed := false
+	rest := text
+	for {
+		loc := p.re.FindIndex(rest)
+		if loc == nil {
+			out = append(out, rest...)
+			break
+		}
+		start, end := loc[0], loc[1]
+		if start > 0 && rest[start-1] == '\\' {
+			out = append(out, rest[:start+1]...)
+			rest = rest[start+1:]
+			continue
+		}
+		out = append(out, rest[:start]...)
+		out = append(out, []byte(p.mark)...)
+		changed = true
+		rest = rest[end:]
+	}
+	return out, changed
 }
